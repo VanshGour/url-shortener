@@ -1,321 +1,444 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>High-Performance URL Shortener | Spring Boot & Redis</title>
+    <title>SpeedLink — Modern Fast URL Shortener & Analytics</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0b0f19; color: #f1f5f9; }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background-color: #09090b; color: #f4f4f5; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
-        .glass-panel {
-            background: rgba(17, 24, 39, 0.75);
-            backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-        }
-        .glow-accent {
-            box-shadow: 0 0 35px -5px rgba(59, 130, 246, 0.35);
-        }
-        .gradient-text {
-            background: linear-gradient(135deg, #60a5fa 0%, #a855f7 50%, #ec4899 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
+        .card-surface { background-color: #121215; border: 1px solid rgba(255, 255, 255, 0.08); }
+        .card-surface-subtle { background-color: #18181b; border: 1px solid rgba(255, 255, 255, 0.06); }
+        .tab-active { background-color: rgba(255, 255, 255, 0.08); color: #ffffff; font-weight: 500; }
+        .toast-enter { transform: translateY(0); opacity: 1; transition: all 0.25s ease-out; }
+        .toast-exit { transform: translateY(12px); opacity: 0; transition: all 0.2s ease-in; }
     </style>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-blue-600 selection:text-white">
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-600 selection:text-white">
 
     <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-50 glass-panel border-b border-slate-800/80">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/20">
-                    <i class="fa-solid fa-bolt text-white text-lg"></i>
-                </div>
-                <div>
-                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
-                        SpeedLink <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 font-mono border border-blue-500/20">v1.0-prod</span>
-                    </h1>
-                    <p class="text-xs text-slate-400">Spring Boot • Redis 8 • PostgreSQL • Docker</p>
-                </div>
+    <header class="sticky top-0 z-40 bg-[#09090b]/80 backdrop-blur-md border-b border-zinc-800/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            
+            <!-- Brand Logo -->
+            <div class="flex items-center space-x-6">
+                <a href="/" class="flex items-center space-x-2.5 group">
+                    <div class="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700/80 flex items-center justify-center text-brand-500 group-hover:border-brand-500/50 transition">
+                        <i class="fa-solid fa-link text-sm"></i>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="font-semibold text-base text-zinc-100 tracking-tight">SpeedLink</span>
+                    </div>
+                </a>
+
+                <!-- Navigation Tabs -->
+                <nav class="hidden md:flex items-center space-x-1 p-1 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-medium text-zinc-400">
+                    <button onclick="switchTab('shortenTab')" id="btn-shortenTab" class="px-3 py-1.5 rounded-md tab-active transition">
+                        <i class="fa-solid fa-plus text-[10px] mr-1.5 opacity-70"></i> Shorten
+                    </button>
+                    <button onclick="switchTab('linksTab')" id="btn-linksTab" class="px-3 py-1.5 rounded-md hover:text-zinc-200 transition">
+                        <i class="fa-solid fa-list text-[10px] mr-1.5 opacity-70"></i> Links
+                    </button>
+                    <button onclick="switchTab('diagnosticsTab')" id="btn-diagnosticsTab" class="px-3 py-1.5 rounded-md hover:text-zinc-200 transition">
+                        <i class="fa-solid fa-bolt text-[10px] mr-1.5 opacity-70"></i> Benchmarks
+                    </button>
+                </nav>
             </div>
 
-            <div class="flex items-center space-x-4">
-                <div id="rateLimitBadge" class="hidden sm:flex items-center space-x-2 text-xs font-mono px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>IP Limit: <strong id="rateLimitVal" class="text-emerald-400">--</strong> remaining</span>
+            <!-- Right Controls: Status & External Links -->
+            <div class="flex items-center space-x-3 text-xs">
+                <!-- IP Quota Indicator -->
+                <div id="rateLimitBadge" class="hidden sm:flex items-center space-x-2 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400 font-mono text-[11px]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span><span id="rateLimitVal" class="text-zinc-200 font-semibold">--</span> req left/min</span>
                 </div>
-                <a href="/swagger-ui.html" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5 border border-slate-700">
-                    <i class="fa-solid fa-code"></i> OpenAPI / Swagger
+
+                <a href="/swagger-ui.html" target="_blank" class="hidden sm:inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition">
+                    <span>API Docs</span>
                 </a>
-                <a href="/actuator/prometheus" target="_blank" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-400 border border-indigo-500/30 text-xs font-semibold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-chart-line"></i> Prometheus Metrics
+
+                <a href="https://github.com/VanshGour/url-shortener" target="_blank" class="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border border-zinc-800 transition font-medium">
+                    <i class="fa-brands fa-github text-sm"></i>
+                    <span>GitHub</span>
                 </a>
             </div>
         </div>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
 
-        <!-- Hero & Performance Banner -->
-        <div class="relative overflow-hidden rounded-2xl glass-panel p-8 glow-accent border border-slate-800">
-            <div class="absolute -right-16 -top-16 w-80 h-80 bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
-            <div class="absolute -left-16 -bottom-16 w-80 h-80 bg-purple-600/15 rounded-full blur-3xl pointer-events-none"></div>
+        <!-- ================= TAB 1: SHORTEN VIEW ================= -->
+        <section id="shortenTab" class="space-y-8">
             
-            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-                <div class="lg:col-span-8 space-y-4">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold">
-                        <i class="fa-solid fa-fire text-amber-400"></i> Backend Depth Showcase
-                    </div>
-                    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">
-                        Ultra-Low Latency URL Shortener with <span class="gradient-text">Redis Caching</span>
-                    </h2>
-                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl">
-                        Engineered for extreme high-throughput read operations. Evaluated under k6 load tests at <strong>3,000+ req/s</strong>, shrinking p95 latency from <strong>150ms</strong> (direct DB lookup) to <strong>20ms</strong> via multi-tier Redis cache-aside, atomic token bucket IP rate limiting, and asynchronous click analytics.
-                    </p>
-                    <div class="pt-2 flex flex-wrap gap-2 text-xs font-mono">
-                        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Base62 Slugs</span>
-                        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Cache-Aside Pattern</span>
-                        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Redis Lua Rate Limiter</span>
-                        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Non-blocking Click Queue</span>
-                        <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300 border border-slate-700">Cache Penetration Guard</span>
-                    </div>
-                </div>
-
-                <!-- KPI Quick Cards -->
-                <div class="lg:col-span-4 grid grid-cols-2 gap-4">
-                    <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
-                        <p class="text-xs uppercase font-mono text-slate-400 tracking-wider">Benchmark Load</p>
-                        <p class="text-2xl font-extrabold text-blue-400 mt-1 font-mono">3,000+</p>
-                        <p class="text-[11px] text-slate-500">req / second</p>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
-                        <p class="text-xs uppercase font-mono text-slate-400 tracking-wider">p95 Latency</p>
-                        <p class="text-2xl font-extrabold text-emerald-400 mt-1 font-mono">~20ms</p>
-                        <p class="text-[11px] text-slate-500">via Redis cache</p>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
-                        <p class="text-xs uppercase font-mono text-slate-400 tracking-wider">p95 Without Cache</p>
-                        <p class="text-2xl font-extrabold text-rose-400 mt-1 font-mono">~150ms</p>
-                        <p class="text-[11px] text-slate-500">direct DB queries</p>
-                    </div>
-                    <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 text-center">
-                        <p class="text-xs uppercase font-mono text-slate-400 tracking-wider">Speedup</p>
-                        <p class="text-2xl font-extrabold text-purple-400 mt-1 font-mono">7.5x</p>
-                        <p class="text-[11px] text-slate-500">throughput boost</p>
-                    </div>
-                </div>
+            <!-- Hero Heading -->
+            <div class="text-center max-w-xl mx-auto space-y-2 pt-4">
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-zinc-100">
+                    Shorten links, track performance.
+                </h1>
+                <p class="text-sm text-zinc-400">
+                    Fast in-memory resolution with Redis caching, automatic rate limiting, and real-time click analytics.
+                </p>
             </div>
-        </div>
 
-        <!-- Main Workspace Tabs -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-
-            <!-- Left Column: Link Creation & Recent Links (7 cols) -->
-            <div class="lg:col-span-7 space-y-6">
-
-                <!-- Creation Card -->
-                <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-5">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-                        <h3 class="text-base font-bold text-white flex items-center gap-2">
-                            <i class="fa-solid fa-link text-blue-400"></i> Shorten a URL
-                        </h3>
-                        <span class="text-xs text-slate-400 font-mono">Atomic Base62 & Redis Warm</span>
+            <!-- Shorten Input Card -->
+            <div class="card-surface rounded-xl p-5 sm:p-6 shadow-xl max-w-2xl mx-auto space-y-4">
+                <form id="shortenForm" class="space-y-4">
+                    <div>
+                        <label for="originalUrl" class="block text-xs font-medium text-zinc-300 mb-1.5">Destination URL</label>
+                        <div class="relative">
+                            <input type="url" id="originalUrl" required placeholder="https://example.com/long-page-url-path"
+                                   class="w-full pl-3.5 pr-10 py-2.5 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-brand-500 focus:border-brand-500 transition font-normal">
+                            <button type="button" onclick="pasteFromClipboard()" title="Paste from clipboard"
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-500 hover:text-zinc-300 px-1.5 py-1 rounded transition">
+                                <i class="fa-regular fa-clipboard"></i>
+                            </button>
+                        </div>
                     </div>
 
-                    <form id="shortenForm" class="space-y-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Destination URL *</label>
-                            <div class="relative">
-                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                                    <i class="fa-solid fa-globe"></i>
-                                </div>
-                                <input type="url" id="originalUrl" required placeholder="https://example.com/very/long/deep/article/path"
-                                       class="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
-                            </div>
-                        </div>
+                    <!-- Custom Options Collapsible -->
+                    <div class="pt-1">
+                        <button type="button" onclick="toggleCustomOptions()" class="text-xs text-zinc-400 hover:text-zinc-200 inline-flex items-center space-x-1.5 transition">
+                            <i id="optionsToggleIcon" class="fa-solid fa-chevron-right text-[10px] transition-transform"></i>
+                            <span>Customize link options (alias & expiration)</span>
+                        </button>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div id="customOptionsSection" class="hidden mt-3 pt-3 border-t border-zinc-800/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Custom Alias (Optional)</label>
-                                <div class="relative">
-                                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
-                                        <i class="fa-solid fa-at"></i>
-                                    </div>
-                                    <input type="text" id="customAlias" placeholder="e.g. spring-boot-perf"
-                                           class="w-full pl-10 pr-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition font-mono">
+                                <label for="customAlias" class="block text-xs font-medium text-zinc-400 mb-1">Custom Alias (Optional)</label>
+                                <div class="flex items-center bg-zinc-950 border border-zinc-800 rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-brand-500">
+                                    <span class="pl-3 text-xs text-zinc-500 font-mono select-none">/</span>
+                                    <input type="text" id="customAlias" placeholder="my-custom-slug"
+                                           class="w-full px-2 py-2 bg-transparent text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none font-mono">
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Expiration Policy</label>
-                                <select id="ttlOption" class="w-full px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
-                                    <option value="0">Never (Permanent)</option>
-                                    <option value="3600">1 Hour (Flash Link)</option>
-                                    <option value="86400" selected>24 Hours (Standard)</option>
-                                    <option value="604800">7 Days (Campaign)</option>
+                                <label for="ttlOption" class="block text-xs font-medium text-zinc-400 mb-1">Expires After</label>
+                                <select id="ttlOption" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-200 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                                    <option value="0">Never (Permanent link)</option>
+                                    <option value="3600">1 Hour</option>
+                                    <option value="86400" selected>24 Hours</option>
+                                    <option value="604800">7 Days</option>
                                     <option value="2592000">30 Days</option>
                                 </select>
                             </div>
                         </div>
+                    </div>
 
-                        <button type="submit" id="shortenBtn"
-                                class="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold rounded-xl shadow-lg shadow-blue-500/25 transition flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i> Generate Short Link
+                    <button type="submit" id="shortenBtn"
+                            class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-500 active:bg-brand-700 text-white font-medium text-sm rounded-lg transition flex items-center justify-center space-x-2 shadow-sm">
+                        <span>Shorten URL</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </form>
+
+                <!-- Generated Result Card -->
+                <div id="resultBox" class="hidden p-4 rounded-lg bg-zinc-950 border border-brand-500/40 space-y-3">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-emerald-400 font-medium inline-flex items-center space-x-1.5">
+                            <i class="fa-solid fa-circle-check text-xs"></i>
+                            <span>Short link generated</span>
+                        </span>
+                        <span id="resultExpiryBadge" class="text-zinc-500 text-[11px] font-mono"></span>
+                    </div>
+
+                    <div class="flex items-center space-x-2">
+                        <input type="text" id="resultShortUrl" readonly
+                               class="flex-1 px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-md text-sm text-brand-100 font-mono font-medium focus:outline-none select-all">
+                        <button onclick="copyToClipboard('resultShortUrl')" id="btn-copy-result"
+                                class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md text-xs font-medium transition inline-flex items-center space-x-1 border border-zinc-700">
+                            <i class="fa-regular fa-copy"></i>
+                            <span>Copy</span>
                         </button>
-                    </form>
-
-                    <!-- Result Box -->
-                    <div id="resultBox" class="hidden p-4 rounded-xl bg-slate-900/90 border border-blue-500/30 space-y-3">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
-                                <i class="fa-solid fa-circle-check"></i> Link Generated & Cached in Redis
-                            </span>
-                            <span id="resultExpiryBadge" class="text-[11px] font-mono text-slate-400"></span>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            <input type="text" id="resultShortUrl" readonly
-                                   class="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-blue-400 font-mono font-semibold">
-                            <button onclick="copyToClipboard()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold transition flex items-center gap-1 border border-slate-600">
-                                <i class="fa-solid fa-copy"></i> Copy
-                            </button>
-                            <a id="testRedirectBtn" href="#" target="_blank" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold transition flex items-center gap-1">
-                                <i class="fa-solid fa-arrow-up-right-from-square"></i> Visit
-                            </a>
-                        </div>
+                        <a id="testRedirectBtn" href="#" target="_blank"
+                           class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md text-xs font-medium transition inline-flex items-center space-x-1 border border-zinc-700">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>Open</span>
+                        </a>
                     </div>
                 </div>
-
-                <!-- Recent URLs List -->
-                <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                            <i class="fa-solid fa-clock-rotate-left text-indigo-400"></i> Recent Short Links
-                        </h3>
-                        <button onclick="loadRecentUrls()" class="text-xs text-slate-400 hover:text-white transition flex items-center gap-1">
-                            <i class="fa-solid fa-rotate-right"></i> Refresh
-                        </button>
-                    </div>
-
-                    <div id="recentUrlsList" class="space-y-2.5 max-h-[350px] overflow-y-auto pr-1">
-                        <div class="text-center py-8 text-xs text-slate-500">Loading links...</div>
-                    </div>
-                </div>
-
             </div>
 
-            <!-- Right Column: Analytics & Live Latency Benchmark (5 cols) -->
-            <div class="lg:col-span-5 space-y-6">
-
-                <!-- Interactive Benchmark Card -->
-                <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                            <i class="fa-solid fa-stopwatch text-amber-400"></i> Live Latency Benchmark
-                        </h3>
-                        <span class="text-xs font-mono text-purple-400">DB vs Redis</span>
-                    </div>
-
-                    <p class="text-xs text-slate-300 leading-relaxed">
-                        Trigger a real-time side-by-side benchmark executing 200 concurrent lookups comparing raw PostgreSQL queries against the in-memory Redis cache layer.
-                    </p>
-
-                    <button onclick="runLiveBenchmark()" id="benchmarkBtn"
-                            class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 hover:text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-play text-emerald-400"></i> Run 200-Request Benchmark
+            <!-- Recent Links Preview (Compact) -->
+            <div class="max-w-2xl mx-auto space-y-3 pt-2">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Recently Created Links</h2>
+                    <button onclick="loadRecentUrls()" class="text-xs text-zinc-500 hover:text-zinc-300 transition">
+                        <i class="fa-solid fa-rotate-right mr-1"></i> Refresh
                     </button>
+                </div>
 
-                    <!-- Benchmark Results Display -->
-                    <div id="benchmarkResults" class="space-y-3 pt-2">
-                        <div class="grid grid-cols-2 gap-3 text-xs font-mono">
-                            <div class="p-3 rounded-lg bg-rose-950/30 border border-rose-800/40 space-y-1">
-                                <p class="text-rose-400 font-bold uppercase text-[10px]">Without Cache (DB)</p>
-                                <p class="text-slate-300">Mean: <strong id="dbMean" class="text-white">124.5 ms</strong></p>
-                                <p class="text-slate-300">p95: <strong id="dbP95" class="text-rose-300">150.2 ms</strong></p>
-                                <p class="text-slate-300">p99: <strong id="dbP99" class="text-rose-400">182.1 ms</strong></p>
-                            </div>
-                            <div class="p-3 rounded-lg bg-emerald-950/30 border border-emerald-800/40 space-y-1">
-                                <p class="text-emerald-400 font-bold uppercase text-[10px]">With Redis Cache</p>
-                                <p class="text-slate-300">Mean: <strong id="cacheMean" class="text-white">8.2 ms</strong></p>
-                                <p class="text-slate-300">p95: <strong id="cacheP95" class="text-emerald-300">18.4 ms</strong></p>
-                                <p class="text-slate-300">p99: <strong id="cacheP99" class="text-emerald-400">24.1 ms</strong></p>
-                            </div>
-                        </div>
+                <div id="recentLinksListCompact" class="space-y-2">
+                    <div class="text-center py-6 text-xs text-zinc-500">Loading links...</div>
+                </div>
+            </div>
 
-                        <div class="p-3 rounded-lg bg-blue-950/30 border border-blue-800/40 text-xs flex items-center justify-between">
-                            <span class="text-slate-300">p95 Latency Reduction:</span>
-                            <span id="reductionBadge" class="font-mono font-bold text-emerald-400 text-sm">87.7% faster</span>
-                        </div>
+        </section>
+
+        <!-- ================= TAB 2: DETAILED LINKS & ANALYTICS VIEW ================= -->
+        <section id="linksTab" class="hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800/80 pb-4">
+                <div>
+                    <h1 class="text-lg font-semibold text-zinc-100">All Short Links</h1>
+                    <p class="text-xs text-zinc-400">Inspect click traffic, referrers, and manage active links.</p>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <input type="text" id="searchFilter" onkeyup="filterLinksTable()" placeholder="Search links..."
+                           class="px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-lg text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Links Table (7 cols) -->
+                <div class="lg:col-span-7 card-surface rounded-xl overflow-hidden border border-zinc-800">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-zinc-900/70 border-b border-zinc-800 text-zinc-400 uppercase text-[10px] tracking-wider font-semibold">
+                                <tr>
+                                    <th class="py-3 px-4">Short Code</th>
+                                    <th class="py-3 px-4">Destination</th>
+                                    <th class="py-3 px-4 text-center">Clicks</th>
+                                    <th class="py-3 px-4 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="linksTableBody" class="divide-y divide-zinc-800/60 font-normal">
+                                <tr>
+                                    <td colspan="4" class="text-center py-8 text-zinc-500">Loading links...</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
-                <!-- Click Analytics Inspection Card -->
-                <div class="glass-panel rounded-2xl p-6 border border-slate-800 space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                            <i class="fa-solid fa-chart-pie text-purple-400"></i> Click Analytics Inspector
-                        </h3>
-                        <span id="analyticsShortCodeLabel" class="text-xs font-mono text-slate-400">Select link</span>
+                <!-- Selected Link Analytics Inspector (5 cols) -->
+                <div class="lg:col-span-5 card-surface rounded-xl p-5 border border-zinc-800 space-y-5">
+                    <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase text-zinc-500 tracking-wider">Analytics for</span>
+                            <h3 id="analyticsInspectorCode" class="text-sm font-semibold text-brand-100 font-mono">Select a link</h3>
+                        </div>
+                        <span id="analyticsStatusPill" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">Active</span>
                     </div>
 
-                    <div id="analyticsContent" class="space-y-4">
-                        <div class="grid grid-cols-2 gap-3 text-center">
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                <p class="text-[11px] font-mono text-slate-400 uppercase">Total Clicks</p>
-                                <p id="totalClicksVal" class="text-xl font-extrabold text-blue-400 font-mono mt-0.5">0</p>
-                            </div>
-                            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                                <p class="text-[11px] font-mono text-slate-400 uppercase">Last 24 Hours</p>
-                                <p id="last24hClicksVal" class="text-xl font-extrabold text-indigo-400 font-mono mt-0.5">0</p>
-                            </div>
+                    <!-- Metric Counters -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="card-surface-subtle p-3 rounded-lg text-center">
+                            <span class="text-[10px] uppercase font-mono text-zinc-500">Total Clicks</span>
+                            <div id="inspectorTotalClicks" class="text-xl font-semibold text-zinc-100 font-mono mt-0.5">0</div>
                         </div>
+                        <div class="card-surface-subtle p-3 rounded-lg text-center">
+                            <span class="text-[10px] uppercase font-mono text-zinc-500">Last 24 Hours</span>
+                            <div id="inspector24hClicks" class="text-xl font-semibold text-brand-500 font-mono mt-0.5">0</div>
+                        </div>
+                    </div>
 
-                        <div class="h-44 relative">
+                    <!-- Doughnut Device Breakdown -->
+                    <div>
+                        <h4 class="text-xs font-medium text-zinc-300 mb-2">Device Distribution</h4>
+                        <div class="h-36 relative">
                             <canvas id="deviceChart"></canvas>
                         </div>
+                    </div>
 
-                        <div>
-                            <p class="text-xs font-semibold text-slate-400 mb-2">Top Referrers</p>
-                            <div id="referrersList" class="space-y-1.5 text-xs font-mono text-slate-300">
-                                <div class="text-slate-500 text-[11px]">No click events recorded yet.</div>
-                            </div>
+                    <!-- Referrers List -->
+                    <div>
+                        <h4 class="text-xs font-medium text-zinc-300 mb-2">Top Referrers</h4>
+                        <div id="inspectorReferrers" class="space-y-1.5 text-xs font-mono">
+                            <div class="text-zinc-500 text-[11px]">No click events recorded yet.</div>
                         </div>
                     </div>
                 </div>
 
             </div>
+        </section>
 
-        </div>
+        <!-- ================= TAB 3: BENCHMARK & DIAGNOSTICS VIEW ================= -->
+        <section id="diagnosticsTab" class="hidden space-y-6">
+            <div class="border-b border-zinc-800/80 pb-4">
+                <h1 class="text-lg font-semibold text-zinc-100">Engine Performance & Caching Diagnostics</h1>
+                <p class="text-xs text-zinc-400">
+                    Live side-by-side benchmark measuring PostgreSQL direct read latency against Redis in-memory cache-aside lookups.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+                
+                <!-- Benchmark Controller (5 cols) -->
+                <div class="md:col-span-5 card-surface rounded-xl p-5 border border-zinc-800 space-y-4">
+                    <h3 class="text-sm font-semibold text-zinc-200">Execution Configuration</h3>
+                    <p class="text-xs text-zinc-400 leading-relaxed">
+                        Fires 200 consecutive resolution requests: 200 direct database lookups (bypassing Redis) vs 200 cache hits, calculating mean and 95th percentile latency.
+                    </p>
+
+                    <div class="space-y-2">
+                        <label class="block text-xs font-medium text-zinc-300">Iterations</label>
+                        <select id="benchmarkIterations" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-200">
+                            <option value="100">100 iterations</option>
+                            <option value="200" selected>200 iterations (Standard)</option>
+                            <option value="500">500 iterations (Deep stress)</option>
+                        </select>
+                    </div>
+
+                    <button onclick="runLiveBenchmark()" id="benchmarkBtn"
+                            class="w-full py-2.5 px-4 bg-zinc-100 hover:bg-white text-zinc-900 font-semibold text-xs rounded-lg transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-play text-xs text-brand-600"></i>
+                        <span>Run Live Benchmark</span>
+                    </button>
+
+                    <div class="text-[11px] text-zinc-500 border-t border-zinc-800/80 pt-3 space-y-1">
+                        <p>• Redis Cache-Aside with Lettuce pooling</p>
+                        <p>• Anti-penetration 404 sentinel caching active</p>
+                        <p>• Atomic sliding window IP rate limiting</p>
+                    </div>
+                </div>
+
+                <!-- Benchmark Results (7 cols) -->
+                <div class="md:col-span-7 card-surface rounded-xl p-5 border border-zinc-800 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-semibold text-zinc-200">Latency Percentiles</h3>
+                        <span id="reductionPill" class="text-xs font-mono font-medium px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            Ready to test
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <!-- Direct DB -->
+                        <div class="card-surface-subtle p-4 rounded-lg space-y-2 border border-rose-950/40">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold text-rose-400 uppercase tracking-wider font-mono">Without Cache (DB)</span>
+                                <i class="fa-solid fa-database text-rose-400 text-xs"></i>
+                            </div>
+                            <div class="space-y-1 text-xs font-mono">
+                                <div class="flex justify-between text-zinc-400"><span>Mean:</span> <strong id="dbMean" class="text-zinc-200">--</strong></div>
+                                <div class="flex justify-between text-zinc-400"><span>p50 (Median):</span> <strong id="dbP50" class="text-zinc-200">--</strong></div>
+                                <div class="flex justify-between text-zinc-400"><span>p95:</span> <strong id="dbP95" class="text-rose-300 font-bold">--</strong></div>
+                                <div class="flex justify-between text-zinc-400"><span>p99:</span> <strong id="dbP99" class="text-rose-400">--</strong></div>
+                            </div>
+                        </div>
+
+                        <!-- With Redis Cache -->
+                        <div class="card-surface-subtle p-4 rounded-lg space-y-2 border border-emerald-950/40">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider font-mono">With Redis Cache</span>
+                                <i class="fa-solid fa-bolt text-emerald-400 text-xs"></i>
+                            </div>
+                            <div class="space-y-1 text-xs font-mono">
+                                <div class="flex justify-between text-zinc-400"><span>Mean:</span> <strong id="cacheMean" class="text-zinc-200">--</strong></div>
+                                <div class="flex justify-between text-zinc-400"><span>p50 (Median):</span> <strong id="cacheP50" class="text-zinc-200">--</strong></div>
+                                <div class="flex justify-between text-zinc-400"><span>p95:</span> <strong id="cacheP95" class="text-emerald-300 font-bold">--</strong></div>
+                                <div class="flex justify-between text-zinc-400"><span>p99:</span> <strong id="cacheP99" class="text-emerald-400">--</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-lg bg-zinc-900 border border-zinc-800 text-xs flex items-center justify-between">
+                        <span class="text-zinc-400">p95 Latency Reduction:</span>
+                        <strong id="summaryMetric" class="text-emerald-400 font-mono font-semibold">Run benchmark to measure</strong>
+                    </div>
+                </div>
+
+            </div>
+        </section>
 
     </main>
 
-    <!-- Footer -->
-    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-slate-900 text-center text-xs text-slate-500 font-mono">
-        Resume Metric: “Built a URL shortener with Spring Boot, PostgreSQL, and Redis; handled 3,000 req/s in load tests, reducing p95 latency from 150ms to 20ms through caching.”
+    <!-- Clean Footer -->
+    <footer class="border-t border-zinc-800/80 py-6 text-center text-xs text-zinc-500">
+        <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <div>
+                SpeedLink &copy; 2026 &bull; Spring Boot, PostgreSQL &amp; Redis
+            </div>
+            <div class="flex items-center space-x-4">
+                <a href="/swagger-ui.html" target="_blank" class="hover:text-zinc-300 transition">OpenAPI Spec</a>
+                <a href="/actuator/prometheus" target="_blank" class="hover:text-zinc-300 transition">Prometheus Metrics</a>
+                <a href="https://github.com/VanshGour/url-shortener" target="_blank" class="hover:text-zinc-300 transition">GitHub Repository</a>
+            </div>
+        </div>
     </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
     <script>
         let currentChart = null;
+        let cachedUrlsList = [];
 
         document.addEventListener('DOMContentLoaded', () => {
             loadRecentUrls();
-            initDeviceChart({ "Desktop": 65, "Mobile": 30, "Tablet": 5 });
+            initDeviceChart({ "Desktop": 1 });
             checkRateLimitHeader();
         });
 
-        // Form Submit
+        // Tab Switching
+        function switchTab(tabId) {
+            ['shortenTab', 'linksTab', 'diagnosticsTab'].forEach(t => {
+                document.getElementById(t).classList.add('hidden');
+                document.getElementById('btn-' + t).classList.remove('tab-active');
+            });
+            document.getElementById(tabId).classList.remove('hidden');
+            document.getElementById('btn-' + tabId).classList.add('tab-active');
+
+            if (tabId === 'linksTab') {
+                renderLinksTable(cachedUrlsList);
+            }
+        }
+
+        function toggleCustomOptions() {
+            const section = document.getElementById('customOptionsSection');
+            const icon = document.getElementById('optionsToggleIcon');
+            section.classList.toggle('hidden');
+            if (section.classList.contains('hidden')) {
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                icon.style.transform = 'rotate(90deg)';
+            }
+        }
+
+        async function pasteFromClipboard() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    document.getElementById('originalUrl').value = text;
+                    showToast('Pasted URL from clipboard');
+                }
+            } catch (e) {
+                document.getElementById('originalUrl').focus();
+            }
+        }
+
+        // URL Shorten Form Submission
         document.getElementById('shortenForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = document.getElementById('shortenBtn');
             btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Generating...`;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Generating...</span>`;
 
             const originalUrl = document.getElementById('originalUrl').value;
-            const customAlias = document.getElementById('customAlias').value || null;
+            const customAlias = document.getElementById('customAlias').value.trim() || null;
             const ttlSeconds = parseInt(document.getElementById('ttlOption').value) || null;
 
             try {
@@ -329,19 +452,19 @@
 
                 if (!res.ok) {
                     const err = await res.json();
-                    alert(err.message || 'Failed to shorten URL');
+                    showToast(err.message || 'Error generating link', 'error');
                     return;
                 }
 
                 const data = await res.json();
                 showResult(data);
+                showToast('Short link created successfully');
                 loadRecentUrls();
-                loadAnalytics(data.shortCode);
             } catch (err) {
-                alert('Network error: ' + err.message);
+                showToast('Network error: ' + err.message, 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> Generate Short Link`;
+                btn.innerHTML = `<span>Shorten URL</span><i class="fa-solid fa-arrow-right text-xs"></i>`;
             }
         });
 
@@ -350,7 +473,9 @@
             box.classList.remove('hidden');
             document.getElementById('resultShortUrl').value = data.shortUrl;
             document.getElementById('testRedirectBtn').href = data.shortUrl;
-            document.getElementById('resultExpiryBadge').innerText = data.expiresAt ? 'Expires: ' + new Date(data.expiresAt).toLocaleString() : 'Permanent Link';
+            document.getElementById('resultExpiryBadge').innerText = data.expiresAt 
+                ? 'Expires ' + new Date(data.expiresAt).toLocaleDateString()
+                : 'Permanent link';
         }
 
         async function loadRecentUrls() {
@@ -359,67 +484,111 @@
                 updateRateLimitDisplay(res);
                 if (!res.ok) return;
                 const urls = await res.json();
-                const container = document.getElementById('recentUrlsList');
+                cachedUrlsList = urls;
 
-                if (urls.length === 0) {
-                    container.innerHTML = `<div class="text-center py-6 text-xs text-slate-500">No URLs created yet. Shorten your first link above!</div>`;
-                    return;
-                }
+                renderCompactList(urls);
+                renderLinksTable(urls);
 
-                container.innerHTML = urls.map(u => `
-                    <div class="p-3 rounded-xl bg-slate-900/80 hover:bg-slate-900 border border-slate-800 transition flex items-center justify-between gap-3">
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2">
-                                <a href="${u.shortUrl}" target="_blank" class="font-mono text-xs font-bold text-blue-400 hover:underline">
-                                    /${u.shortCode}
-                                </a>
-                                ${u.customAlias ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-mono">alias</span>' : ''}
-                                <span class="text-[10px] text-slate-500 font-mono">${u.clickCount} clicks</span>
-                            </div>
-                            <p class="text-[11px] text-slate-400 truncate mt-0.5">${u.originalUrl}</p>
-                        </div>
-                        <div class="flex items-center gap-1.5">
-                            <button onclick="loadAnalytics('${u.shortCode}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs transition" title="Inspect Analytics">
-                                <i class="fa-solid fa-chart-simple"></i>
-                            </button>
-                            <button onclick="navigator.clipboard.writeText('${u.shortUrl}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs transition" title="Copy Link">
-                                <i class="fa-solid fa-copy"></i>
-                            </button>
-                        </div>
-                    </div>
-                `).join('');
-
-                // Load analytics for first URL if available
-                if (urls.length > 0 && document.getElementById('analyticsShortCodeLabel').innerText === 'Select link') {
-                    loadAnalytics(urls[0].shortCode);
+                if (urls.length > 0 && document.getElementById('analyticsInspectorCode').innerText === 'Select a link') {
+                    selectLinkForAnalytics(urls[0].shortCode);
                 }
             } catch (e) {
                 console.error(e);
             }
         }
 
-        async function loadAnalytics(shortCode) {
+        function renderCompactList(urls) {
+            const container = document.getElementById('recentLinksListCompact');
+            if (urls.length === 0) {
+                container.innerHTML = `<div class="text-center py-6 text-xs text-zinc-500">No links created yet. Shorten your first link above!</div>`;
+                return;
+            }
+
+            container.innerHTML = urls.slice(0, 5).map(u => `
+                <div class="p-3 rounded-lg bg-zinc-950 border border-zinc-800/80 hover:border-zinc-700 transition flex items-center justify-between gap-3 text-xs">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center space-x-2">
+                            <a href="${u.shortUrl}" target="_blank" class="font-mono font-medium text-brand-500 hover:underline">
+                                /${u.shortCode}
+                            </a>
+                            <span class="text-[10px] text-zinc-500 font-mono">${u.clickCount} clicks</span>
+                        </div>
+                        <p class="text-[11px] text-zinc-400 truncate mt-0.5">${u.originalUrl}</p>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <button onclick="copyToClipboardText('${u.shortUrl}')" class="p-1.5 rounded-md hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition" title="Copy URL">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                        <a href="${u.shortUrl}" target="_blank" class="p-1.5 rounded-md hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition" title="Visit">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderLinksTable(urls) {
+            const tbody = document.getElementById('linksTableBody');
+            if (!tbody) return;
+
+            if (urls.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-zinc-500">No links found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = urls.map(u => `
+                <tr class="hover:bg-zinc-900/50 transition">
+                    <td class="py-3 px-4 font-mono font-medium text-brand-500">
+                        <a href="${u.shortUrl}" target="_blank" class="hover:underline">/${u.shortCode}</a>
+                    </td>
+                    <td class="py-3 px-4 max-w-xs truncate text-zinc-400" title="${u.originalUrl}">
+                        ${u.originalUrl}
+                    </td>
+                    <td class="py-3 px-4 text-center font-mono text-zinc-300">
+                        ${u.clickCount}
+                    </td>
+                    <td class="py-3 px-4 text-right space-x-2">
+                        <button onclick="selectLinkForAnalytics('${u.shortCode}')" class="text-zinc-400 hover:text-zinc-100 transition" title="View Analytics">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </button>
+                        <button onclick="copyToClipboardText('${u.shortUrl}')" class="text-zinc-400 hover:text-zinc-100 transition" title="Copy">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function filterLinksTable() {
+            const query = document.getElementById('searchFilter').value.toLowerCase();
+            const filtered = cachedUrlsList.filter(u => 
+                u.shortCode.toLowerCase().includes(query) || u.originalUrl.toLowerCase().includes(query)
+            );
+            renderLinksTable(filtered);
+        }
+
+        async function selectLinkForAnalytics(shortCode) {
+            document.getElementById('analyticsInspectorCode').innerText = '/' + shortCode;
             try {
-                document.getElementById('analyticsShortCodeLabel').innerText = '/' + shortCode;
                 const res = await fetch(`/api/v1/urls/${shortCode}/analytics`);
                 updateRateLimitDisplay(res);
                 if (!res.ok) return;
                 const data = await res.json();
 
-                document.getElementById('totalClicksVal').innerText = data.totalClicks;
-                document.getElementById('last24hClicksVal').innerText = data.last24HoursClicks;
+                document.getElementById('inspectorTotalClicks').innerText = data.totalClicks;
+                document.getElementById('inspector24hClicks').innerText = data.last24HoursClicks;
 
                 initDeviceChart(data.topDevices);
 
-                const refList = document.getElementById('referrersList');
+                const refList = document.getElementById('inspectorReferrers');
                 const entries = Object.entries(data.topReferrers || {});
                 if (entries.length === 0) {
-                    refList.innerHTML = `<div class="text-slate-500 text-[11px]">No referrer data yet.</div>`;
+                    refList.innerHTML = `<div class="text-zinc-500 text-[11px]">No referrer data yet.</div>`;
                 } else {
                     refList.innerHTML = entries.map(([ref, count]) => `
-                        <div class="flex items-center justify-between text-[11px] p-1.5 rounded bg-slate-900 border border-slate-800">
-                            <span class="truncate text-slate-300">${ref}</span>
-                            <span class="text-blue-400 font-bold">${count}</span>
+                        <div class="flex items-center justify-between text-[11px] p-1.5 rounded bg-zinc-950 border border-zinc-800">
+                            <span class="truncate text-zinc-300">${ref}</span>
+                            <span class="text-brand-500 font-semibold">${count}</span>
                         </div>
                     `).join('');
                 }
@@ -429,7 +598,9 @@
         }
 
         function initDeviceChart(deviceData) {
-            const ctx = document.getElementById('deviceChart').getContext('2d');
+            const canvas = document.getElementById('deviceChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
             const labels = Object.keys(deviceData || {});
             const values = Object.values(deviceData || {});
 
@@ -443,7 +614,7 @@
                     labels: labels.length > 0 ? labels : ['Desktop'],
                     datasets: [{
                         data: values.length > 0 ? values : [1],
-                        backgroundColor: ['#3b82f6', '#8b5cf6', '#ec4899', '#10b981', '#f59e0b'],
+                        backgroundColor: ['#6366f1', '#a855f7', '#3b82f6', '#10b981'],
                         borderWidth: 0
                     }]
                 },
@@ -451,48 +622,81 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 10 } } }
+                        legend: { position: 'bottom', labels: { color: '#a1a1aa', font: { size: 10 } } }
                     },
-                    cutout: '70%'
+                    cutout: '72%'
                 }
             });
         }
 
         async function runLiveBenchmark() {
             const btn = document.getElementById('benchmarkBtn');
+            const iters = document.getElementById('benchmarkIterations').value;
             btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Benchmarking DB vs Redis...`;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Running test...</span>`;
 
             try {
-                const res = await fetch('/api/v1/urls/benchmark?iterations=200', { method: 'POST' });
+                const res = await fetch(`/api/v1/urls/benchmark?iterations=${iters}`, { method: 'POST' });
                 if (!res.ok) {
-                    alert('Benchmark execution failed');
+                    showToast('Benchmark execution failed', 'error');
                     return;
                 }
                 const bench = await res.json();
 
                 document.getElementById('dbMean').innerText = bench.withoutCache.meanLatencyMs + ' ms';
+                document.getElementById('dbP50').innerText = bench.withoutCache.p50LatencyMs + ' ms';
                 document.getElementById('dbP95').innerText = bench.withoutCache.p95LatencyMs + ' ms';
                 document.getElementById('dbP99').innerText = bench.withoutCache.p99LatencyMs + ' ms';
 
                 document.getElementById('cacheMean').innerText = bench.withCache.meanLatencyMs + ' ms';
+                document.getElementById('cacheP50').innerText = bench.withCache.p50LatencyMs + ' ms';
                 document.getElementById('cacheP95').innerText = bench.withCache.p95LatencyMs + ' ms';
                 document.getElementById('cacheP99').innerText = bench.withCache.p99LatencyMs + ' ms';
 
-                document.getElementById('reductionBadge').innerText = bench.p95LatencyReductionPercent + '% faster (' + bench.throughputImprovementFactor + 'x)';
+                document.getElementById('reductionPill').innerText = `${bench.p95LatencyReductionPercent}% faster`;
+                document.getElementById('summaryMetric').innerText = `${bench.p95LatencyReductionPercent}% p95 reduction (${bench.throughputImprovementFactor}x speedup)`;
+                showToast(`Benchmark complete: ${bench.p95LatencyReductionPercent}% p95 reduction`);
             } catch (e) {
-                alert('Benchmark error: ' + e.message);
+                showToast('Benchmark error: ' + e.message, 'error');
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = `<i class="fa-solid fa-play text-emerald-400"></i> Run 200-Request Benchmark`;
+                btn.innerHTML = `<i class="fa-solid fa-play text-xs text-brand-600"></i><span>Run Live Benchmark</span>`;
             }
         }
 
-        function copyToClipboard() {
-            const copyText = document.getElementById('resultShortUrl');
-            copyText.select();
-            navigator.clipboard.writeText(copyText.value);
-            alert('Short link copied to clipboard!');
+        function copyToClipboard(inputId) {
+            const input = document.getElementById(inputId);
+            input.select();
+            navigator.clipboard.writeText(input.value);
+            showToast('Copied link to clipboard');
+        }
+
+        function copyToClipboardText(text) {
+            navigator.clipboard.writeText(text);
+            showToast('Copied link to clipboard');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-lg text-xs font-medium border shadow-lg flex items-center space-x-2 bg-zinc-900 border-zinc-700 text-zinc-100 toast-exit`;
+            
+            const icon = type === 'success' 
+                ? '<i class="fa-solid fa-check text-emerald-400"></i>' 
+                : '<i class="fa-solid fa-circle-exclamation text-rose-400"></i>';
+            toast.innerHTML = `${icon}<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('toast-exit');
+                toast.classList.add('toast-enter');
+            });
+
+            setTimeout(() => {
+                toast.classList.remove('toast-enter');
+                toast.classList.add('toast-exit');
+                setTimeout(() => toast.remove(), 250);
+            }, 2500);
         }
 
         function updateRateLimitDisplay(response) {
