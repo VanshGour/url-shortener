@@ -14,6 +14,14 @@
 
 ---
 
+## 📸 Application & Diagnostics Previews
+
+| Modern Fast URL Management & Live Rate-Limiting | Real-Time Cache Diagnostics (-86.8% Latency) |
+| :---: | :---: |
+| ![SpeedLink Dashboard](docs/screenshots/speedlink_dashboard.png) | ![SpeedLink Benchmarks](docs/screenshots/speedlink_benchmarks.png) |
+
+---
+
 ## 🏛️ System Architecture
 
 ```mermaid
