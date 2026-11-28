@@ -265,4 +265,10 @@ Runs a real-time side-by-side benchmark comparing database latency against Redis
 
 ## 👤 Author
 **Vansh Gour**
-- GitHub: [@vansh-gour](https://github.com/vansh-gour)
+- GitHub: [@VanshGour](https://github.com/VanshGour)
+- LinkedIn: [Vansh Gour](https://linkedin.com/in/vansh-gour-3632b0292)
+
+---
+
+## 📄 License
+This project is licensed under the MIT License - see the LICENSE file for details.
