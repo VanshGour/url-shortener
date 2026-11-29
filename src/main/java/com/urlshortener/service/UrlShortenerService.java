@@ -26,6 +26,10 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Service managing high-throughput URL shortening, multi-tier Cache-Aside
+ * Redis resolution, sentinel 404 caching, and Base62 mathematical encoding.
+ */
 @Service
 public class UrlShortenerService {
 
