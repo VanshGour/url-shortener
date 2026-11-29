@@ -26,23 +26,23 @@
 
 ```mermaid
 flowchart TD
-    User["Client Browser / API Consumer"] --> RateLimiter["RateLimitInterceptor\n(Atomic Redis Lua / Sliding Window)"]
+    User["Client Browser / API Consumer"] --> RateLimiter["RateLimitInterceptor<br/>Atomic Redis Lua / Sliding Window"]
     
-    RateLimiter -->|Passed Limit| Controller["UrlRedirectController\nGET /{shortCode}"]
-    RateLimiter -->|Exceeded Limit| R429["429 Too Many Requests\n(Retry-After Header)"]
+    RateLimiter -->|Passed Limit| Controller["UrlRedirectController<br/>GET /{shortCode}"]
+    RateLimiter -->|Exceeded Limit| R429["429 Too Many Requests<br/>Retry-After Header"]
     
-    Controller --> CacheLookup{"Redis Cache-Aside\nKey: url:{shortCode}"}
+    Controller --> CacheLookup{"Redis Cache-Aside<br/>Key: url:{shortCode}"}
     
-    CacheLookup -->|Cache Hit (sub-millisecond)| Redirect302["HTTP 302 Found\n(Location: Original URL)"]
-    CacheLookup -->|Cache Miss| DBQuery["PostgreSQL Query\nSELECT ... WHERE short_code = ?"]
+    CacheLookup -->|Cache Hit| Redirect302["HTTP 302 Found<br/>Location: Original URL"]
+    CacheLookup -->|Cache Miss| DBQuery["PostgreSQL Query<br/>SELECT by short_code"]
     
-    DBQuery -->|Found| CacheWarm["Write to Redis Cache\n(TTL = min(24h, Expiry))"] --> Redirect302
-    DBQuery -->|Not Found| SentinelCache["Cache Sentinel __404__ (60s)\n(Anti-Penetration Guard)"] --> R404["HTTP 404 Not Found"]
+    DBQuery -->|Record Found| CacheWarm["Write to Redis Cache<br/>TTL = min 24h, Expiry"] --> Redirect302
+    DBQuery -->|Record Not Found| SentinelCache["Cache Sentinel 404 (60s)<br/>Anti-Penetration Guard"] --> R404["HTTP 404 Not Found"]
     
-    Controller -.->|Fire & Forget Asynchronous| AsyncQueue["Async Thread Pool\n(ThreadPoolTaskExecutor: 16-64 workers)"]
-    AsyncQueue --> RedisCounter["INCR clicks:{shortCode}\n(Atomic Redis Counter)"]
-    AsyncQueue --> DBLog["INSERT INTO click_analytics\n(Hashed IP, Browser, OS, Referer)"]
-    RedisCounter -.->|Scheduled Flush (every 5s)| DBSync["Batch UPDATE short_urls\nSET click_count = click_count + delta"]
+    Controller -.->|Async Event| AsyncQueue["Async Thread Pool<br/>ThreadPoolTaskExecutor"]
+    AsyncQueue --> RedisCounter["Atomic Redis Counter<br/>INCR clicks:{shortCode}"]
+    AsyncQueue --> DBLog["Batch Analytics Logger<br/>Hashed IP, Browser, OS, Referer"]
+    RedisCounter -.->|Scheduled Flush| DBSync["Database Batch Sync<br/>UPDATE click_count"]
 ```
 
 ---
