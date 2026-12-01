@@ -58,6 +58,9 @@ public class RateLimiterService {
         this.slidingWindowScript = new DefaultRedisScript<>(LUA_SLIDING_WINDOW, java.util.List.class);
     }
 
+    /**
+     * Immutable result container holding rate-limit decision and RFC header values.
+     */
     public static class RateLimitResult {
         private final boolean allowed;
         private final long limit;
