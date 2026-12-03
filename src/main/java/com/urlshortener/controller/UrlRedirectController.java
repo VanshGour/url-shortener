@@ -18,6 +18,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.net.URI;
 
+/**
+ * Controller handling low-latency HTTP 302 redirections for shortened slugs
+ * and firing asynchronous click analytics without blocking the redirect path.
+ */
 @Controller
 @Tag(name = "Redirection", description = "High-throughput short URL resolution and redirect engine")
 public class UrlRedirectController {
