@@ -23,6 +23,10 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
+/**
+ * Service responsible for decoupled asynchronous click analytics,
+ * atomic Redis click counters, and periodic scheduled batch synchronization to PostgreSQL.
+ */
 @Service
 public class AnalyticsService {
 
