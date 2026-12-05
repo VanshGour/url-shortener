@@ -9,6 +9,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
+/**
+ * HTTP request interceptor enforcing per-IP sliding-window rate limits
+ * across link creation, redirection, and read endpoints with RFC response headers.
+ */
 @Component
 public class RateLimitInterceptor implements HandlerInterceptor {
 
