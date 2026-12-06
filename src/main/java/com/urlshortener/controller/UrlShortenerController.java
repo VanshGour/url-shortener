@@ -20,6 +20,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
 
+/**
+ * REST controller exposing versioned URL management endpoints under {@code /api/v1/urls},
+ * including link creation, metadata inspection, click analytics, deactivation, and cache benchmarks.
+ */
 @RestController
 @RequestMapping("/api/v1/urls")
 @Tag(name = "URL Shortener API", description = "Endpoints for link creation, metadata, analytics, and performance benchmarks")
