@@ -21,6 +21,10 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 import java.time.Duration;
 
+/**
+ * Redis configuration establishing a pooled Lettuce connection factory
+ * alongside string and JSON serializers for high-concurrency cache operations.
+ */
 @Configuration
 public class RedisConfig {
 
