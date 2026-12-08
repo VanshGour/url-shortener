@@ -9,11 +9,20 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ThreadPoolExecutor;
 
+/**
+ * Asynchronous execution and scheduling configuration decoupling background
+ * click analytics processing from the critical HTTP redirect path.
+ */
 @Configuration
 @EnableAsync
 @EnableScheduling
 public class AsyncConfig {
 
+    /**
+     * Thread pool executor dedicated to asynchronous click tracking tasks.
+     *
+     * @return Configured {@link ThreadPoolTaskExecutor} with 16-64 workers and a 20,000-task queue
+     */
     @Bean(name = "analyticsExecutor")
     public Executor analyticsExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
