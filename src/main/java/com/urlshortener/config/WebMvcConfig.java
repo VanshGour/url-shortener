@@ -8,6 +8,10 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+/**
+ * Spring MVC configuration registering the IP rate-limit interceptor,
+ * exposing RFC rate-limit CORS headers, and serving static frontend assets.
+ */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 
