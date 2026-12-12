@@ -10,6 +10,10 @@ import org.springframework.context.annotation.Configuration;
 
 import java.util.List;
 
+/**
+ * OpenAPI 3.0 / Swagger UI configuration defining API metadata,
+ * licensing, and server target defaults for the URL shortener service.
+ */
 @Configuration
 public class OpenApiConfig {
 
