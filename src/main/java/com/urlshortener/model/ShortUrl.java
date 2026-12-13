@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import java.time.Instant;
 
+/**
+ * JPA entity representing a shortened URL mapping in {@code short_urls},
+ * indexed by {@code shortCode}, {@code createdAt}, and {@code expiresAt}.
+ */
 @Entity
 @Table(name = "short_urls", indexes = {
     @Index(name = "idx_short_code", columnList = "shortCode", unique = true),
