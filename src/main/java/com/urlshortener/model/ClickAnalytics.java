@@ -4,6 +4,10 @@ import jakarta.persistence.*;
 import java.io.Serializable;
 import java.time.Instant;
 
+/**
+ * JPA entity storing anonymized click analytics events in {@code click_analytics},
+ * indexed by {@code shortCode} and {@code clickedAt} for time-window aggregations.
+ */
 @Entity
 @Table(name = "click_analytics", indexes = {
     @Index(name = "idx_analytics_short_code", columnList = "shortCode"),
