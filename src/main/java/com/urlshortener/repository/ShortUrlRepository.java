@@ -11,6 +11,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Spring Data JPA repository for {@link ShortUrl} persistence,
+ * supporting atomic click count updates, soft deactivation, and expiration queries.
+ */
 @Repository
 public interface ShortUrlRepository extends JpaRepository<ShortUrl, Long> {
 
