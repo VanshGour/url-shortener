@@ -9,6 +9,10 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 import java.util.List;
 
+/**
+ * Spring Data JPA repository for {@link ClickAnalytics} persistence and
+ * dimensional aggregations across browsers, operating systems, devices, referers, and countries.
+ */
 @Repository
 public interface ClickAnalyticsRepository extends JpaRepository<ClickAnalytics, Long> {
 
