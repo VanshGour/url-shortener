@@ -29,6 +29,6 @@ ENV JAVA_OPTS="-XX:+UseG1GC -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryErro
 EXPOSE 8080
 
 HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
-  CMD wget -qO- http://localhost:8080/actuator/health | grep -q 'UP' || exit 1
+  CMD sh -c "wget -qO- http://localhost:${PORT:-8080}/actuator/health | grep -q 'UP' || exit 1"
 
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

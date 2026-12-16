@@ -1,0 +1,59 @@
+services:
+  - type: web
+    name: speedlink-url-shortener
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: docker
+      - key: APP_CACHE_ENABLED
+        value: "true"
+      - key: APP_RATELIMIT_ENABLED
+        value: "true"
+      - key: APP_BASE_URL
+        sync: false
+      - key: DB_HOST
+        fromDatabase:
+          name: speedlink-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: speedlink-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: speedlink-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: speedlink-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: speedlink-db
+          property: password
+      - key: REDIS_HOST
+        fromService:
+          type: keyvalue
+          name: speedlink-redis
+          property: host
+      - key: REDIS_PORT
+        fromService:
+          type: keyvalue
+          name: speedlink-redis
+          property: port
+
+  - type: keyvalue
+    name: speedlink-redis
+    plan: free
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
+
+databases:
+  - name: speedlink-db
+    plan: free
+    databaseName: urlshortener
+    user: urlshortener_user
