@@ -1,5 +1,6 @@
 # High-Performance URL Shortener with Multi-Tier Redis Caching 🚀
 
+[![SpeedLink CI/CD](https://github.com/VanshGour/url-shortener/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/VanshGour/url-shortener/actions/workflows/ci-cd.yml)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.5-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Redis](https://img.shields.io/badge/Redis-8.10%20%2F%207.2-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
@@ -101,7 +102,7 @@ Conducted using **Grafana k6** running high-concurrency read scenarios:
 - **Database**: PostgreSQL 16 (Production) / H2 In-Memory (Zero-setup local testing)
 - **Caching & In-Memory Store**: Redis 8.10 / Redis 7 Alpine
 - **Connection Pool**: Lettuce + Apache Commons Pool2 (MaxActive = 128)
-- **Containerization**: Docker, Docker Compose (Multi-Stage Build)
+- **Containerization & CI/CD**: Docker, Docker Compose (Multi-Stage Build), GitHub Actions (CI/CD + GHCR), Render Blueprint (`render.yaml`)
 - **API Documentation**: SpringDoc OpenAPI 3.0 / Swagger UI
 - **Observability**: Spring Boot Actuator, Prometheus Micrometer Registry
 - **Testing**: JUnit 5, Mockito, Spring Boot MockMvc (22 Unit & Integration Tests)
@@ -263,10 +264,18 @@ Runs a real-time side-by-side benchmark comparing database latency against Redis
 
 ---
 
+## ☁️ CI/CD & Cloud Deployment
+
+- **Automated Pipeline ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml))**: Runs all 22 JUnit/Mockito/MockMvc tests, packages the Spring Boot JAR, pushes multi-stage Docker images to **GHCR**, and supports Render deploy hooks.
+- **1-Click Render Blueprint ([render.yaml](render.yaml))**: Provisions the Docker web service (`/actuator/health`), PostgreSQL, and Redis Key Value store. See **[DEPLOYMENT.md](DEPLOYMENT.md)**.
+
+---
+
 ## 👤 Author
 **Vansh Gour**
 - GitHub: [@VanshGour](https://github.com/VanshGour)
 - LinkedIn: [Vansh Gour](https://linkedin.com/in/vansh-gour-3632b0292)
+- LeetCode: [Vansh_Gour](https://leetcode.com/u/Vansh_Gour/)
 
 ---
 
