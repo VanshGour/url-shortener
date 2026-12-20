@@ -5,6 +5,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 
+/**
+ * Request DTO for creating a short URL, supporting optional custom aliases,
+ * relative TTL durations, and explicit expiration timestamps.
+ */
 public class CreateShortUrlRequest {
 
     @NotBlank(message = "Original URL cannot be blank")
