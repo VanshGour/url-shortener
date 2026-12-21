@@ -2,6 +2,10 @@ package com.urlshortener.dto;
 
 import java.time.Instant;
 
+/**
+ * Response DTO representing a shortened URL entry along with its short code,
+ * expiration timestamp, click count, and alias status.
+ */
 public class ShortUrlResponse {
 
     private String shortCode;

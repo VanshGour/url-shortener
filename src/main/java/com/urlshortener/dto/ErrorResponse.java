@@ -3,6 +3,10 @@ package com.urlshortener.dto;
 import java.time.Instant;
 import java.util.Map;
 
+/**
+ * Standardized API error response payload containing HTTP status details,
+ * request path, and optional field-level validation errors.
+ */
 public class ErrorResponse {
 
     private Instant timestamp;
