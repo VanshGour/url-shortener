@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -179,6 +180,12 @@
                                 class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md text-xs font-medium transition inline-flex items-center space-x-1 border border-zinc-700">
                             <i class="fa-regular fa-copy"></i>
                             <span>Copy</span>
+                        </button>
+                        <button type="button" onclick="openQrModal(document.getElementById('resultShortUrl').value)"
+                                class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md text-xs font-medium transition inline-flex items-center space-x-1 border border-zinc-700"
+                                title="View & Download QR Code">
+                            <i class="fa-solid fa-qrcode text-brand-500"></i>
+                            <span>QR</span>
                         </button>
                         <a id="testRedirectBtn" href="#" target="_blank"
                            class="px-3 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md text-xs font-medium transition inline-flex items-center space-x-1 border border-zinc-700">
@@ -387,6 +394,40 @@
         </div>
     </footer>
 
+    <!-- QR Code Modal -->
+    <div id="qrModal" onclick="if (event.target === this) closeQrModal()"
+         class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="card-surface rounded-xl max-w-sm w-full p-6 space-y-5 shadow-2xl border border-zinc-800">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-qrcode text-brand-500"></i>
+                    <h3 class="text-sm font-semibold text-zinc-100">Share QR Code</h3>
+                </div>
+                <button type="button" onclick="closeQrModal()" class="text-zinc-500 hover:text-zinc-200 transition text-sm p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-col items-center space-y-3">
+                <div id="qrPreviewContainer" class="bg-white p-3 rounded-xl shadow-inner border border-zinc-200"></div>
+                <p id="qrModalUrl" class="text-xs font-mono text-brand-100 bg-zinc-950 border border-zinc-800 px-3 py-1.5 rounded-md max-w-full truncate"></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="downloadQrPng()"
+                        class="py-2 px-3 bg-brand-600 hover:bg-brand-500 text-white text-xs font-medium rounded-lg transition flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Download PNG</span>
+                </button>
+                <button type="button" onclick="downloadQrSvg()"
+                        class="py-2 px-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium rounded-lg border border-zinc-700 transition flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-bezier-curve"></i>
+                    <span>Download SVG</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
 
@@ -531,6 +572,9 @@
                         <p class="text-[11px] text-zinc-400 truncate mt-0.5">${u.originalUrl}</p>
                     </div>
                     <div class="flex items-center space-x-1.5">
+                        <button type="button" data-url="${u.shortUrl}" onclick="openQrModal(this.dataset.url)" class="p-1.5 rounded-md hover:bg-zinc-800 text-zinc-400 hover:text-brand-500 transition" title="QR Code (PNG / SVG)">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </button>
                         <button onclick="copyToClipboardText('${u.shortUrl}')" class="p-1.5 rounded-md hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 transition" title="Copy URL">
                             <i class="fa-regular fa-copy"></i>
                         </button>
@@ -563,6 +607,9 @@
                         ${u.clickCount}
                     </td>
                     <td class="py-3 px-4 text-right space-x-2">
+                        <button type="button" data-url="${u.shortUrl}" onclick="openQrModal(this.dataset.url)" class="text-zinc-400 hover:text-brand-500 transition" title="QR Code (PNG / SVG)">
+                            <i class="fa-solid fa-qrcode"></i>
+                        </button>
                         <button onclick="selectLinkForAnalytics('${u.shortCode}')" class="text-zinc-400 hover:text-zinc-100 transition" title="View Analytics">
                             <i class="fa-solid fa-chart-pie"></i>
                         </button>
@@ -724,6 +771,105 @@
 
         function checkRateLimitHeader() {
             fetch('/api/v1/urls').then(r => updateRateLimitDisplay(r)).catch(() => {});
+        }
+
+        // QR Code Preview & PNG/SVG Download
+        let currentQrUrl = '';
+        let currentQrInstance = null;
+
+        function extractSlugFromUrl(shortUrl) {
+            try {
+                const parsed = new URL(shortUrl);
+                return parsed.pathname.replace(/^\/+/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'link';
+            } catch {
+                return 'link';
+            }
+        }
+
+        function openQrModal(shortUrl) {
+            if (!shortUrl) return;
+            if (typeof qrcode !== 'function') {
+                showToast('QR library failed to load', 'error');
+                return;
+            }
+            currentQrUrl = shortUrl;
+            const qr = qrcode(0, 'M');
+            qr.addData(shortUrl);
+            qr.make();
+            currentQrInstance = qr;
+
+            const container = document.getElementById('qrPreviewContainer');
+            container.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2 });
+            const svg = container.querySelector('svg');
+            if (svg) {
+                svg.setAttribute('width', '200');
+                svg.setAttribute('height', '200');
+                svg.classList.add('block');
+            }
+            document.getElementById('qrModalUrl').innerText = shortUrl;
+            document.getElementById('qrModal').classList.remove('hidden');
+        }
+
+        function closeQrModal() {
+            document.getElementById('qrModal').classList.add('hidden');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeQrModal();
+        });
+
+        function downloadQrSvg() {
+            if (!currentQrInstance || !currentQrUrl) return;
+            const svgTag = currentQrInstance.createSvgTag({ cellSize: 12, margin: 4 });
+            const xmlContent = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgTag;
+            const blob = new Blob([xmlContent], { type: 'image/svg+xml;charset=utf-8' });
+            triggerFileDownload(URL.createObjectURL(blob), `speedlink-${extractSlugFromUrl(currentQrUrl)}.svg`, true);
+            showToast('Downloaded QR code (SVG)');
+        }
+
+        function downloadQrPng() {
+            if (!currentQrInstance || !currentQrUrl) return;
+            const count = currentQrInstance.getModuleCount();
+            const margin = 4;
+            const totalModules = count + margin * 2;
+            const size = 512;
+            const cellSize = size / totalModules;
+
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, size, size);
+
+            ctx.fillStyle = '#09090b';
+            for (let row = 0; row < count; row++) {
+                for (let col = 0; col < count; col++) {
+                    if (currentQrInstance.isDark(row, col)) {
+                        ctx.fillRect(
+                            Math.floor((col + margin) * cellSize),
+                            Math.floor((row + margin) * cellSize),
+                            Math.ceil(cellSize),
+                            Math.ceil(cellSize)
+                        );
+                    }
+                }
+            }
+
+            triggerFileDownload(canvas.toDataURL('image/png'), `speedlink-${extractSlugFromUrl(currentQrUrl)}.png`, false);
+            showToast('Downloaded QR code (PNG)');
+        }
+
+        function triggerFileDownload(href, filename, revokeAfter) {
+            const link = document.createElement('a');
+            link.href = href;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            if (revokeAfter) {
+                setTimeout(() => URL.revokeObjectURL(href), 1000);
+            }
         }
     </script>
 </body>
