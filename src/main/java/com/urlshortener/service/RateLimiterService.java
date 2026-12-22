@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.Collections;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -30,17 +31,18 @@ public class RateLimiterService {
     @Value("${app.ratelimit.requests-per-minute:60}")
     private int defaultRequestsPerMinute;
 
-    // Redis sliding window Lua script
+    // Redis sliding window Lua script (uses unique member ARGV[4] to prevent same-ms overwrites)
     private static final String LUA_SLIDING_WINDOW =
             "local key = KEYS[1]\n" +
             "local now = tonumber(ARGV[1])\n" +
             "local window = tonumber(ARGV[2])\n" +
             "local limit = tonumber(ARGV[3])\n" +
+            "local member = ARGV[4]\n" +
             "local clearBefore = now - window\n" +
             "redis.call('ZREMRANGEBYSCORE', key, 0, clearBefore)\n" +
             "local currentRequests = redis.call('ZCARD', key)\n" +
             "if currentRequests < limit then\n" +
-            "    redis.call('ZADD', key, now, now)\n" +
+            "    redis.call('ZADD', key, now, member)\n" +
             "    redis.call('EXPIRE', key, math.ceil(window / 1000))\n" +
             "    return {1, limit - currentRequests - 1}\n" +
             "else\n" +
@@ -110,13 +112,15 @@ public class RateLimiterService {
 
         if (redisTemplate != null) {
             try {
+                String uniqueMember = nowMillis + ":" + UUID.randomUUID();
                 @SuppressWarnings("unchecked")
                 java.util.List<Long> result = redisTemplate.execute(
                         slidingWindowScript,
                         Collections.singletonList(key),
                         String.valueOf(nowMillis),
                         String.valueOf(windowMillis),
-                        String.valueOf(limit)
+                        String.valueOf(limit),
+                        uniqueMember
                 );
 
                 if (result != null && result.size() >= 2) {

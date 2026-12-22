@@ -18,9 +18,12 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.InetAddress;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.net.UnknownHostException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
@@ -305,20 +308,94 @@ public class UrlShortenerService {
             throw new InvalidUrlException("URL cannot be empty");
         }
         String trimmed = input.trim();
-        if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+
+        // Reject dangerous or non-HTTP(S) schemes before normalizing bare domains
+        int schemeIdx = trimmed.indexOf("://");
+        if (schemeIdx > 0) {
+            String scheme = trimmed.substring(0, schemeIdx).toLowerCase(Locale.ROOT);
+            if (!"http".equals(scheme) && !"https".equals(scheme)) {
+                throw new InvalidUrlException("Unsupported URL scheme: " + scheme);
+            }
+            trimmed = scheme + trimmed.substring(schemeIdx);
+        } else if (trimmed.matches("(?i)^(javascript|data|vbscript|file|ftp):.*")) {
+            throw new InvalidUrlException("Unsupported URL scheme");
+        } else {
             trimmed = "https://" + trimmed;
         }
 
         try {
-            URL url = new URL(trimmed);
-            url.toURI(); // Syntax and schema validation
-            if (url.getHost() == null || !url.getHost().contains(".")) {
-                throw new InvalidUrlException("Invalid hostname: " + url.getHost());
+            URI uri = new URL(trimmed).toURI();
+            String host = uri.getHost();
+            if (host == null || host.isBlank()) {
+                throw new InvalidUrlException("Invalid or missing hostname");
+            }
+            if (uri.getRawUserInfo() != null) {
+                throw new InvalidUrlException("Embedded credentials in URLs are not permitted");
+            }
+
+            rejectPrivateOrLocalTarget(host);
+
+            if (!host.contains(".")) {
+                throw new InvalidUrlException("Invalid hostname: " + host);
             }
             return trimmed;
         } catch (MalformedURLException | URISyntaxException e) {
             throw new InvalidUrlException("Malformed URL structure: " + e.getMessage());
         }
+    }
+
+    /**
+     * Blocks loopback, private, link-local (cloud metadata), and internal host targets to mitigate SSRF.
+     */
+    private void rejectPrivateOrLocalTarget(String host) {
+        String normalizedHost = host.toLowerCase(Locale.ROOT);
+        if (normalizedHost.startsWith("[") && normalizedHost.endsWith("]")) {
+            normalizedHost = normalizedHost.substring(1, normalizedHost.length() - 1);
+        }
+
+        if ("localhost".equals(normalizedHost)
+                || normalizedHost.endsWith(".localhost")
+                || normalizedHost.endsWith(".local")
+                || normalizedHost.endsWith(".internal")) {
+            throw new InvalidUrlException("Local or internal hostnames are not allowed: " + host);
+        }
+
+        try {
+            InetAddress[] addresses = InetAddress.getAllByName(normalizedHost);
+            for (InetAddress address : addresses) {
+                if (isRestrictedIpAddress(address)) {
+                    throw new InvalidUrlException("Private or loopback IP targets are not allowed: " + host);
+                }
+            }
+        } catch (UnknownHostException ignored) {
+            // Domain did not resolve in current environment; literal IPs are always resolved above
+        }
+    }
+
+    private boolean isRestrictedIpAddress(InetAddress address) {
+        if (address.isAnyLocalAddress()
+                || address.isLoopbackAddress()
+                || address.isLinkLocalAddress()
+                || address.isSiteLocalAddress()
+                || address.isMulticastAddress()) {
+            return true;
+        }
+
+        byte[] bytes = address.getAddress();
+        if (bytes.length == 4) {
+            int first = bytes[0] & 0xFF;
+            int second = bytes[1] & 0xFF;
+            // CGNAT 100.64.0.0/10
+            if (first == 100 && (second & 0xC0) == 64) {
+                return true;
+            }
+        } else if (bytes.length == 16) {
+            // Unique Local IPv6 fc00::/7
+            if ((bytes[0] & 0xFE) == 0xFC) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public ShortUrlResponse mapToResponse(ShortUrl shortUrl, String baseUrl) {

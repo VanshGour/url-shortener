@@ -178,4 +178,30 @@ class UrlShortenerServiceTest {
         // Verifies cache eviction on expiration
         verify(redisTemplate).delete("url:" + shortCode);
     }
+
+    @Test
+    @DisplayName("SSRF & Scheme Guard: Should reject localhost, private/metadata IPs, and non-HTTP schemes")
+    void testCreateShortUrl_RejectsSsrfAndUnsafeSchemes() {
+        String[] unsafeTargets = {
+                "http://localhost:8080/actuator",
+                "http://127.0.0.1:6379/",
+                "http://169.254.169.254/latest/meta-data/",
+                "http://10.0.0.5/internal",
+                "http://192.168.1.1/admin",
+                "http://[::1]:8080/",
+                "javascript:alert(1)",
+                "file:///etc/passwd",
+                "ftp://example.com/archive.zip",
+                "https://user:secret@example.com/path"
+        };
+
+        for (String target : unsafeTargets) {
+            CreateShortUrlRequest request = new CreateShortUrlRequest(target);
+            assertThrows(InvalidUrlException.class,
+                    () -> urlShortenerService.createShortUrl(request, "http://localhost:8080"),
+                    "Expected InvalidUrlException for unsafe URL: " + target);
+        }
+
+        verify(shortUrlRepository, never()).save(any());
+    }
 }
