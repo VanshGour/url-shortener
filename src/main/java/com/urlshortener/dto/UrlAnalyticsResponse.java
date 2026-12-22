@@ -3,6 +3,10 @@ package com.urlshortener.dto;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Response DTO aggregating click statistics for a short URL,
+ * including 24-hour counts, browser/OS/device/country breakdowns, and recent click events.
+ */
 public class UrlAnalyticsResponse {
 
     private String shortCode;
