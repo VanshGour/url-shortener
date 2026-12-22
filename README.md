@@ -1,12 +1,15 @@
 # High-Performance URL Shortener with Multi-Tier Redis Caching 🚀
 
 [![SpeedLink CI/CD](https://github.com/VanshGour/url-shortener/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/VanshGour/url-shortener/actions/workflows/ci-cd.yml)
+[![Deploy to Render](https://img.shields.io/badge/Deploy_to_Render-1--Click_Blueprint-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://render.com/deploy?repo=https://github.com/VanshGour/url-shortener)
 [![Java](https://img.shields.io/badge/Java-21%2B-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.5-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)](https://spring.io/projects/spring-boot)
 [![Redis](https://img.shields.io/badge/Redis-8.10%20%2F%207.2-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![k6](https://img.shields.io/badge/k6-Load_Testing-7D64FF?style=for-the-badge&logo=k6&logoColor=white)](https://k6.io/)
+
+> **⚡ 1-Click Cloud Launch & In-App Demo:** Click **Deploy to Render** above to provision the full Spring Boot + PostgreSQL + Managed Redis stack via [`render.yaml`](render.yaml), or run locally (`java -jar target/url-shortener-1.0.0.jar`) and click **`1-Click Sample Demo`** on the dashboard (`http://localhost:8080`). *(Cloud URL after Render Blueprint deploy: `https://speedlink-url-shortener.onrender.com` — Swagger UI at `/swagger-ui.html`.)*
 
 ---
 

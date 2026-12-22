@@ -148,11 +148,18 @@
                         </div>
                     </div>
 
-                    <button type="submit" id="shortenBtn"
-                            class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-500 active:bg-brand-700 text-white font-medium text-sm rounded-lg transition flex items-center justify-center space-x-2 shadow-sm">
-                        <span>Shorten URL</span>
-                        <i class="fa-solid fa-arrow-right text-xs"></i>
-                    </button>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <button type="submit" id="shortenBtn"
+                                class="flex-1 py-2.5 px-4 bg-brand-600 hover:bg-brand-500 active:bg-brand-700 text-white font-medium text-sm rounded-lg transition flex items-center justify-center space-x-2 shadow-sm">
+                            <span>Shorten URL</span>
+                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </button>
+                        <button type="button" id="demoShortenBtn" onclick="runOneClickDemo()"
+                                class="py-2.5 px-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-medium text-xs rounded-lg border border-zinc-700 transition flex items-center justify-center space-x-1.5 whitespace-nowrap">
+                            <i class="fa-solid fa-wand-magic-sparkles text-brand-500"></i>
+                            <span>1-Click Sample Demo</span>
+                        </button>
+                    </div>
                 </form>
 
                 <!-- Generated Result Card -->
@@ -430,6 +437,12 @@
             } catch (e) {
                 document.getElementById('originalUrl').focus();
             }
+        }
+
+        function runOneClickDemo() {
+            const urlInput = document.getElementById('originalUrl');
+            urlInput.value = 'https://spring.io/projects/spring-boot';
+            document.getElementById('shortenForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
         }
 
         // URL Shorten Form Submission
