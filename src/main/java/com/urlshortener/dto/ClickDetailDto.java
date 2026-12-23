@@ -2,6 +2,7 @@ package com.urlshortener.dto;
 
 import java.time.Instant;
 
+/** Data transfer object representing an individual click analytics event. */
 public class ClickDetailDto {
 
     private Instant clickedAt;
