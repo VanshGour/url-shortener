@@ -1,5 +1,6 @@
 package com.urlshortener.dto;
 
+/** Response DTO summarizing cache-hit vs direct-DB latency and throughput benchmark metrics. */
 public class LatencyBenchmarkResponse {
 
     private int totalRequests;
