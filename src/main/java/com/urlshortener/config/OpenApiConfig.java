@@ -17,6 +17,11 @@ import java.util.List;
 @Configuration
 public class OpenApiConfig {
 
+    /**
+     * Builds the OpenAPI specification bean exposed via Swagger UI.
+     *
+     * @return Configured {@link OpenAPI} metadata descriptor
+     */
     @Bean
     public OpenAPI urlShortenerOpenAPI() {
         return new OpenAPI()
