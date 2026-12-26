@@ -22,6 +22,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
         this.rateLimitInterceptor = rateLimitInterceptor;
     }
 
+    /** Registers {@link RateLimitInterceptor} on API/redirect paths while excluding static UI and actuator endpoints. */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(rateLimitInterceptor)
