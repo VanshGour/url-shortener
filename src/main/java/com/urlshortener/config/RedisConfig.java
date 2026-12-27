@@ -37,6 +37,7 @@ public class RedisConfig {
     @Value("${spring.data.redis.password:}")
     private String redisPassword;
 
+    /** Creates a pooled Lettuce {@link RedisConnectionFactory} for Redis reads, rate limiting, and counters. */
     @Bean
     public LettuceConnectionFactory redisConnectionFactory() {
         RedisStandaloneConfiguration serverConfig = new RedisStandaloneConfiguration(redisHost, redisPort);
