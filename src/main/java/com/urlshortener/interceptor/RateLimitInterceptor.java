@@ -23,6 +23,7 @@ public class RateLimitInterceptor implements HandlerInterceptor {
         this.rateLimiterService = rateLimiterService;
     }
 
+    /** Validates per-IP rate limits before controller dispatch and attaches RFC rate-limit headers. */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
         String uri = request.getRequestURI();
