@@ -35,6 +35,7 @@ public class UrlRedirectController {
         this.analyticsService = analyticsService;
     }
 
+    /** Resolves a short code via cache-aside lookup and returns an HTTP 302 redirect while recording clicks asynchronously. */
     @GetMapping("/{shortCode:[a-zA-Z0-9-_]{3,32}}")
     @Operation(summary = "Redirect to original URL", description = "High-speed 302 redirection with Redis cache-aside lookup and async analytics tracking")
     public ResponseEntity<Void> redirect(
