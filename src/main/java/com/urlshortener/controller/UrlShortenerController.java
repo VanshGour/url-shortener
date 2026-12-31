@@ -38,6 +38,7 @@ public class UrlShortenerController {
         this.analyticsService = analyticsService;
     }
 
+    /** Validates the request payload, generates or assigns a short slug, and returns HTTP 201 Created. */
     @PostMapping
     @Operation(summary = "Create short URL", description = "Generates a short URL using Base62 encoding or optional custom alias with configurable TTL")
     public ResponseEntity<ShortUrlResponse> createShortUrl(
