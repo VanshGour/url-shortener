@@ -39,6 +39,7 @@ public class AnalyticsService {
     // Buffer to track pending DB increments when Redis is used
     private final ConcurrentHashMap<String, Long> pendingClickIncrements = new ConcurrentHashMap<>();
 
+    /** Constructs {@link AnalyticsService} with analytics repositories and an optional Redis template. */
     @Autowired
     public AnalyticsService(ClickAnalyticsRepository analyticsRepository,
                             ShortUrlRepository shortUrlRepository,
